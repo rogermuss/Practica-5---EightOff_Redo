@@ -1,26 +1,22 @@
 package eightoff_gui;
 
 import DeckOfCards.CartaInglesa;
-import eightoff_logica.FoundationDeck;
-import eightoff_logica.TableauDeck;
-import eightoff_logica.TableroLogico;
-import eightoff_logica.WasteZone;
+import eightoff_logica.*;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Label;
+import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
+import lista_circular_doble.ListaCircularDoble;
 import lista_circular_simple.ListaCircularSimple;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 public class EightOffVisualController {
     // Reemplazar estas variables de instancia
@@ -31,11 +27,19 @@ public class EightOffVisualController {
     private javafx.scene.Parent contenedorOrigen = null; // Cambiar de VBox a Parent
     private ArrayList<StackPane> cartasGraficas = new ArrayList<>();
     private ListaCircularSimple<Estado> listaEstados = new ListaCircularSimple<>();
+    private ListaCircularDoble<Estado> listaEstadosDesechos =  new ListaCircularDoble<>();
+    private ListaCircularDoble<Movimiento> listaMovimientos = new ListaCircularDoble<>();
 
 
-    // Undo
+    //Historial
+    @FXML Button historialButton;
+    @FXML Text historialText;
+
+    // Undo y redo
     @FXML Circle undoButton;
     @FXML Text undoText;
+    @FXML Circle redoButton;
+    @FXML Text redoText;
 
     // Foundations
     @FXML VBox f1;
@@ -87,18 +91,30 @@ public class EightOffVisualController {
     @FXML
     private void initialize() throws IOException {
 
+
+
         //Agregar Hover Botones.
         hoverBoton(menu);
         hoverBoton(newGame);
+        hoverBoton(historialButton);
 
         //El texto no toma los eventos
         undoText.setMouseTransparent(true);
+        redoText.setMouseTransparent(true);
+        historialText.setMouseTransparent(true);
+
 
         //Accion undo
         undoClick();
 
         //Agrega hover
-        hoverUndo();
+        hoverCircleButton(undoButton);
+
+        //Accion redo
+        redoClick();
+
+        //Agrega hover
+        hoverCircleButton(redoButton);
 
         //Click ClueButton
         clueClick();
@@ -475,14 +491,14 @@ public class EightOffVisualController {
 
 
     /**
-     * Configura los efectos visuales de hover para el botón de deshacer (undo).
+     * Configura los efectos visuales de hover para el botón de deshacer y redo.
      * Cambia a un color amarillo pastel con sombra cuando el mouse está sobre él,
      * y restaura el color oscuro original cuando el mouse sale.
      */
-    public void hoverUndo() {
+    public void hoverCircleButton(Circle boton) {
         //Hover UNDO
-        undoButton.setOnMouseEntered(e -> {
-            undoButton.setStyle("-fx-background-color: #fff9b0;" + // Amarillo pastel claro
+        boton.setOnMouseEntered(e -> {
+            boton.setStyle("-fx-background-color: #fff9b0;" + // Amarillo pastel claro
                     "-fx-background-radius: 10;" +
                     "-fx-border-color: #e6d86b;" + // Borde amarillo pastel más oscuro
                     "-fx-border-radius: 10;" +
@@ -490,14 +506,16 @@ public class EightOffVisualController {
                     "-fx-effect: dropshadow(gaussian, #fff6a1, 10, 0.5, 0, 0);"); // Sombra amarilla suave
         });
 
-        undoButton.setOnMouseExited(e -> {
-            undoButton.setStyle("-fx-background-color: #28220f;" +
+        boton.setOnMouseExited(e -> {
+            boton.setStyle("-fx-background-color: #28220f;" +
                     "-fx-background-radius: 10;" +
                     "-fx-border-color: #e6d86b;" + // Mantiene borde amarillo pastel sutil
                     "-fx-border-radius: 10;" +
                     "-fx-border-width: 2;");
         });
     }
+
+
 
     /**
      * Configura la funcionalidad del botón de deshacer (undo).
@@ -508,8 +526,10 @@ public class EightOffVisualController {
     public void undoClick(){
         //Regresa un movimiento
         undoButton.setOnMouseClicked(e -> {
+
             if(!listaEstados.isEmpty()){
                 Estado estado = listaEstados.eliminaFin();
+                redoSave();
                 tableroLogico.setFoundationDecks(tableroLogico.clonarFoundationDecks(estado.getFoundationDecks()));
                 tableroLogico.setTableauDecks(tableroLogico.clonarTableauDecks(estado.getTableauDecks()));
                 tableroLogico.setWasteZones(tableroLogico.clonarWasteZones(estado.getWasteZones()));
@@ -535,6 +555,48 @@ public class EightOffVisualController {
         listaEstados.insertaFin(estado);
     }
 
+    public void historialClick(){
+        historialButton.setOnMouseClicked(e -> {
+            ListView<ListaCircularDoble<Movimiento>> historial = new ListView<>();
+
+        });
+    }
+
+
+    public void redoClick(){
+        //Regresa un movimiento
+        redoButton.setOnMouseClicked(e -> {
+            if(!listaEstadosDesechos.isEmpty()){
+                Estado estado = listaEstadosDesechos.eliminaFin();
+                undoSave();
+                tableroLogico.setFoundationDecks(tableroLogico.clonarFoundationDecks(estado.getFoundationDecks()));
+                tableroLogico.setTableauDecks(tableroLogico.clonarTableauDecks(estado.getTableauDecks()));
+                tableroLogico.setWasteZones(tableroLogico.clonarWasteZones(estado.getWasteZones()));
+                tableroLogico.restaurarVisibilidadCartas(estado.getVisibilidadCartas());
+                limpiarGUI();
+                try {
+                    actualizarCartas();
+                } catch (IOException ex) {
+                    throw new RuntimeException(ex);
+                }
+            }
+        });
+    }
+
+    public void redoSave(){
+        Estado estado = new  Estado(tableroLogico.getTableauDecks(),
+                tableroLogico.getFoundationDecks(), tableroLogico.getWasteZones(), tableroLogico.guardarVisibilidadCartas());
+        listaEstadosDesechos.insertaFin(estado);
+    }
+
+
+    public void redoDelete(){
+        if(!listaEstadosDesechos.isEmpty()){
+            while (!listaEstadosDesechos.isEmpty()){
+                Estado estado = listaEstadosDesechos.eliminaFin();
+            }
+        }
+    }
 
 
     /**
@@ -803,6 +865,8 @@ public class EightOffVisualController {
 
                     if(contenedorVBox != null) {
                         undoSave();
+                        //eliminar contenido redo
+                        redoDelete();
 
                         // Si se solto sobre una fundacion
                         if(foundations.contains(contenedorVBox)) {
@@ -831,6 +895,9 @@ public class EightOffVisualController {
                     // Si se solto sobre una zona de descarte
                     else if(contenedorStackPane != null) {
                         undoSave();
+                        //Eliminar contenido redo
+                        redoDelete();
+
                         int indice = wasteZone.indexOf(contenedorStackPane);
                         WasteZone[] wasteZones = tableroLogico.getWasteZones();
                         WasteZone wLogico = wasteZones[indice];
@@ -988,7 +1055,6 @@ public class EightOffVisualController {
             }
         }
     }
-
 
 
 

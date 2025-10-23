@@ -179,7 +179,7 @@
       <StackPane fx:id="zonaDescarte6" layoutX="410.0" layoutY="42.0" prefHeight="94.0" prefWidth="64.0" style="-fx-background-color: rgb(255, 197, 211);" />
       <StackPane fx:id="zonaDescarte7" layoutX="488.0" layoutY="42.0" prefHeight="94.0" prefWidth="64.0" style="-fx-background-color: rgb(255, 197, 211);" />
       <StackPane fx:id="zonaDescarte8" layoutX="566.0" layoutY="42.0" prefHeight="94.0" prefWidth="64.0" style="-fx-background-color: rgb(255, 197, 211);" />
-      <Button fx:id="clueButton" layoutX="650.0" layoutY="42.0" mnemonicParsing="false" prefHeight="24.0" prefWidth="70.0" style="-fx-background-color: rgb(119, 221, 119);" text="Pista ?" textAlignment="CENTER">
+      <Button fx:id="clueButton" layoutX="650.0" layoutY="42.0" mnemonicParsing="false" prefHeight="29.0" prefWidth="70.0" style="-fx-background-color: rgb(119, 221, 119);" text="Pista ?" textAlignment="CENTER">
          <font>
             <Font name="Verdana" size="13.0" />
          </font>
@@ -199,6 +199,70 @@
                   <Stop offset="1.0">
                      <color>
                         <Color red="0.20477193593978882" green="0.378947377204895" blue="0.17403508722782135" />
+                     </color>
+                  </Stop>
+               </stops>
+            </LinearGradient>
+         </textFill>
+      </Button>
+      <Circle fx:id="redoButton" layoutX="95.0" layoutY="573.0" radius="47.0" stroke="#c9b7b7" strokeType="INSIDE">
+         <fill>
+            <RadialGradient centerX="0.5" centerY="0.5" radius="0.6">
+               <stops>
+                  <Stop>
+                     <color>
+                        <Color red="0.567300021648407" green="0.9300000071525574" blue="0.9042243957519531" opacity="0.6000000238418579" />
+                     </color>
+                  </Stop>
+                  <Stop offset="0.006729475100942127">
+                     <color>
+                        <Color red="0.567300021648407" green="0.9300000071525574" blue="0.9042243957519531" opacity="0.6000000238418579" />
+                     </color>
+                  </Stop>
+                  <Stop offset="0.6">
+                     <color>
+                        <Color red="0.38999998569488525" opacity="0.20000000298023224" />
+                     </color>
+                  </Stop>
+                  <Stop offset="1.0">
+                     <color>
+                        <Color red="0.8298947215080261" green="0.6252631545066833" blue="0.8526315689086914" />
+                     </color>
+                  </Stop>
+               </stops>
+            </RadialGradient>
+         </fill>
+      </Circle>
+      <Text fx:id="redoText" fill="WHITE" fontSmoothingType="LCD" layoutX="65.0" layoutY="582.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Redo" textAlignment="CENTER">
+         <font>
+            <Font name="Verdana" size="23.0" />
+         </font>
+      </Text>
+      <Text fx:id="historialText" fill="#b96161" fontSmoothingType="LCD" layoutX="700.0" layoutY="28.0" strokeType="OUTSIDE" strokeWidth="0.0" textAlignment="CENTER">
+         <font>
+            <Font name="Calibri" size="23.0" />
+         </font>
+      </Text>
+      <Button fx:id="historialButton" layoutX="739.0" layoutY="7.0" mnemonicParsing="false" prefHeight="23.0" prefWidth="82.0" style="-fx-background-color: rgb(255, 255, 255);" text="Historial" textAlignment="CENTER">
+         <font>
+            <Font name="Calibri" size="15.0" />
+         </font>
+         <textFill>
+            <LinearGradient endX="0.5" endY="1.0" startX="0.5">
+               <stops>
+                  <Stop>
+                     <color>
+                        <Color red="0.01824561320245266" green="0.019976608455181122" blue="0.021052632480859756" />
+                     </color>
+                  </Stop>
+                  <Stop offset="0.6">
+                     <color>
+                        <Color opacity="0.20000000298023224" />
+                     </color>
+                  </Stop>
+                  <Stop offset="1.0">
+                     <color>
+                        <Color />
                      </color>
                   </Stop>
                </stops>

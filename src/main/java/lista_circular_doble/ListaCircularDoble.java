@@ -25,6 +25,26 @@ public class ListaCircularDoble<T> {
         return inicio == null;
     }
 
+    public T get(int index) {
+        if (isEmpty()) {
+            throw new IndexOutOfBoundsException("La lista esta vacia");
+        }
+
+        int size = size();
+        if (index < 0 || index >= size) {
+            throw new IndexOutOfBoundsException("Indice fuera de rango");
+        }
+
+        NodoDoble<T> n = inicio;
+        for (int i = 0; i < index; i++) {
+            n = n.getSiguiente();
+        }
+
+        return n.getData();
+    }
+
+
+
 
     public void insertaInicio(T data) {
         NodoDoble<T> n = new NodoDoble<>(data);
