@@ -6,9 +6,12 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
@@ -499,6 +502,17 @@ public class EightOffVisualController {
         });
     }
 
+    //Le da un estilo fijo completo al boton ingresado
+    public void setStyleToButton(Button boton){
+        boton.setStyle("-fx-background-color: #F8BBD0;" +   // rosa pastel
+                "-fx-background-radius: 10;" +
+                "-fx-border-color: #c39bd3;" +
+                "-fx-border-radius: 10;" +
+                "-fx-border-width: 1;" +
+                "-fx-effect: null;");
+        hoverBoton(boton);
+
+    }
 
     /**
      * Configura los efectos visuales de hover para el botón de deshacer y redo.
@@ -571,17 +585,30 @@ public class EightOffVisualController {
         movimientoActual.setEstado(estado);
     }
 
+    //Al hacer click al boton de historial se abre una ventana que posee una lista con los movimientos realizados,
+    //dicha lista posee 3 botones.
+    //Un boton llamado "Redo" que permite avanzar entre los movimientos de la lista.
+    //Un boton llamado "Undo" que permite retroceder entre los movimientos de la lista.
+    //Un boton llamado "Aplicar" que aplica el cambio permanente al estado de juego del movimiento seleccionado
     public void historialClick(){
         historialButton.setOnMouseClicked(e -> {
 
             // Crear la ListView
             ListView<Movimiento> historialView = new ListView<>();
 
-            // Crear una lista observable que mostrará tus movimientos
+            //Setting estilo al seleccionar en la lista
+            historialView.setStyle(
+                    "-fx-selection-bar: #A3D9FF;" +
+                            "-fx-selection-bar-non-focused: #A3D9FF;"
+            );
+
+            // Crea una lista observable que mostrará los movimientos
             ObservableList<Movimiento> movimientos = FXCollections.observableArrayList();
 
+            //Elimino los movimientos repetidos al hacer undo o redo y volverlos a hacer
             eliminarMovimientosRepetidos();
 
+            //Agrego los movimientos a la lista observable
             if(!listaMovimientos.isEmpty()) {
                 // Llenarla desde tu lista circular doble
                 NodoDoble<Movimiento> actual = listaMovimientos.getNodoInicio();
@@ -596,13 +623,19 @@ public class EightOffVisualController {
             // Vincular la lista observable a la ListView
             historialView.setItems(movimientos);
 
+            //Permite generar una accion al seleccionar un movimiento de la lista
             historialView.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
                 if (newVal != null) {
+                    //Guardo el movimiento seleccionado
                     Movimiento movimiento = historialView.getSelectionModel().getSelectedItem();
+
+                    //Muestro la representacion del juego sin aplicar un cambio permanente
                     if(movimiento != null){
                         cambiarEstado(movimiento.getEstado());
                         for(StackPane carta:cartasGraficas){
                             Label labelTop = (Label) carta.lookup("#LabelTop");
+
+                            //Resalto las cartas que se usaron al realizar dicho movimiento
                             if(movimiento.getCarta1() != null) {
                                 if (movimiento.getCarta1().toString().equals(labelTop.getText())) {
                                     resaltarCarta(carta);
@@ -615,9 +648,6 @@ public class EightOffVisualController {
                             }
                         }
                     }
-                    // newVal es el movimiento seleccionado
-                    System.out.println("Seleccionaste: " + newVal);
-                    // Aquí puedes actualizar el tablero o preparar los datos para Undo/Redo
                 }
             });
 
@@ -626,16 +656,33 @@ public class EightOffVisualController {
             Button btnRedo = new Button("Redo");
             Button btnAplicar = new Button("Aplicar");
 
+            //Estilizacion de los botones
+            setStyleToButton(btnUndo);
+            setStyleToButton(btnRedo);
+            setStyleToButton(btnAplicar);
+
+            // Colocar los botones en fila y centrados
+            HBox botonesLayout = new HBox(10, btnUndo, btnRedo, btnAplicar); // 10 = espacio entre botones
+            botonesLayout.setAlignment(Pos.CENTER);
+
+            // Guardo la lista en una ventan, asi como los botones
+            VBox layout = new VBox(10, historialView, botonesLayout);
+            layout.setPadding(new Insets(15));
+            layout.setAlignment(Pos.CENTER);
+
+            //Estilizo el fondo
+            layout.setStyle("-fx-background-color: #F8AFAF;"); // rojo pastel suave
 
 
-            // Mostrar en una nueva ventana
-            VBox layout = new VBox(10, historialView, btnUndo, btnRedo, btnAplicar);
+            //Genero una escena a partir del contenido del contenedor
             Scene scene = new Scene(layout, 400, 300);
-
+            //Genero una ventana
             Stage ventana = new Stage();
 
+            //Condicion para aplicar cambio
             buttonClicked = false;
 
+            //Se hacia atras en la lista
             btnUndo.setOnAction(ev -> {
                 int idx = historialView.getSelectionModel().getSelectedIndex();
                 if (idx > 0) {
@@ -643,6 +690,7 @@ public class EightOffVisualController {
                 }
             });
 
+            //Se mueve hacia delante en la lista
             btnRedo.setOnAction(ev -> {
                 int idx = historialView.getSelectionModel().getSelectedIndex();
                 if (idx < historialView.getItems().size() - 1) {
@@ -650,23 +698,29 @@ public class EightOffVisualController {
                 }
             });
 
+            //Aplica el cambio permanente
             btnAplicar.setOnAction(ev -> {
                 Movimiento m = historialView.getSelectionModel().getSelectedItem();
                 if (m != null) {
+                    //Cambia la condicion de aplicacion
                     buttonClicked = true;
+
+                    //Elimino los movimientos posteriores al seleccionado
                     eliminarPosteriores(m);
 
+                    //Elimino los estados
                     listaEstados.borrarElementos();
                     listaEstadosDesechos.borrarElementos();
 
+                    //Agrego los nuevos estados
                     agregarEstados();
 
+                    //Cierro la ventan
                     ventana.close();
-                    // Lógica para aplicar el movimiento en el tablero
-                    System.out.println("Aplicando estado: " + m);
                 }
             });
 
+            //Si se cierra sin aplicar un cambio, el tablero vuelve a su estado original
             ventana.setOnCloseRequest(closeEvent -> {
                 if(!buttonClicked) {
                     if (!listaMovimientos.isEmpty()) {
@@ -675,6 +729,7 @@ public class EightOffVisualController {
                 }
             });
 
+            //Permite que no se pueda hacer ningun cambio al tablero mientras exista la ventana
             ventana.initModality(Modality.APPLICATION_MODAL);
             ventana.setTitle("Historial de movimientos");
             ventana.setScene(scene);
@@ -683,6 +738,7 @@ public class EightOffVisualController {
         });
     }
 
+    //Cambia el juego al estado ingresado como parametro
     public void cambiarEstado(Estado estado){
         tableroLogico.setFoundationDecks(tableroLogico.clonarFoundationDecks(estado.getFoundationDecks()));
         tableroLogico.setTableauDecks(tableroLogico.clonarTableauDecks(estado.getTableauDecks()));
@@ -697,6 +753,7 @@ public class EightOffVisualController {
     }
 
 
+    //Permite eliminar los movimientos que se repitieron en la lista de movimientos
     public void eliminarMovimientosRepetidos() {
         if(!listaMovimientos.isEmpty()) {
             for (int i = 0; i < listaMovimientos.size(); i++) {
@@ -711,12 +768,14 @@ public class EightOffVisualController {
         }
     }
 
+    //Agrega los estados nuevos al UndoButton
     public void agregarEstados(){
         for (int i = 0; i < listaMovimientos.size()-1; i++) {
             listaEstados.insertaFin(listaMovimientos.get(i).getEstado());
         }
     }
 
+    //Elimina los registros posteriores al aplicar un cambio de estado
     public void eliminarPosteriores(Movimiento movimiento){
         int indiceMovimiento = listaMovimientos.getIndex(movimiento);
         for(int i = indiceMovimiento+1; i < listaMovimientos.size(); i++) {
@@ -727,6 +786,7 @@ public class EightOffVisualController {
 
 
 
+    //Realiza la accion de redo
     public void redoClick(){
         //Regresa un movimiento
         redoButton.setOnMouseClicked(e -> {
@@ -747,6 +807,7 @@ public class EightOffVisualController {
         });
     }
 
+    //Guarda el estado de la lista de redo
     public void redoSave(){
         Estado estado = new  Estado(tableroLogico.getTableauDecks(),
                 tableroLogico.getFoundationDecks(), tableroLogico.getWasteZones(), tableroLogico.guardarVisibilidadCartas());
@@ -754,6 +815,7 @@ public class EightOffVisualController {
     }
 
 
+    //Elimina los estados dentro de la lista redo
     public void redoDelete(){
         if(!listaEstadosDesechos.isEmpty()){
             while (!listaEstadosDesechos.isEmpty()){
@@ -1110,41 +1172,6 @@ public class EightOffVisualController {
         }
     }
 
-    /**
-     * Obtiene una lista de cartas logicas en secuencia a partir de la carta seleccionada.
-     * Busca la carta en los tableaus y retorna todas las cartas que siguen a esa en orden.
-     * Tambien asocia sus representaciones graficas correspondientes.
-     */
-    public ListaCircularSimple<CartaInglesa> obtenerCartasEnSecuencia(StackPane carta){
-        ListaCircularSimple<CartaInglesa> logicCardsList = new ListaCircularSimple<>();
-        TableauDeck[] tableauDecks = tableroLogico.getTableauDecks();
-        Label labelTop = (Label) carta.lookup("#LabelTop");
-
-        // Busca la carta en cada tableau y extrae las que siguen
-        for(int j=0; j<tableauDecks.length; j++) {
-            ListaCircularSimple<CartaInglesa> tLogico = tableauDecks[j].getTableau();
-            for (int i = 0; i < tLogico.size(); i++) {
-                if (tLogico.get(i).toString().equals(labelTop.getText())) {
-                    logicCardsList = tableauDecks[j].removerCartas(tLogico.get(i));
-                    break;
-                }
-            }
-            if(!logicCardsList.isEmpty()) break;
-        }
-
-        // Relaciona las cartas logicas con sus graficas
-        for(int i = 0; i < logicCardsList.size(); i++){
-            for(StackPane c : cartasGraficas){
-                Label label = (Label) c.lookup("#LabelTop");
-                if(logicCardsList.get(i).toString().equals(label.getText())){
-                    cartasSeleccionadas.add(c);
-                    break;
-                }
-            }
-        }
-
-        return logicCardsList;
-    }
 
     /**
      * Identifica el origen logico (tableau o zona) y agrupa las cartas

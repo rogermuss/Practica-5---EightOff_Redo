@@ -3,6 +3,7 @@ package eightoff_logica;
 import DeckOfCards.CartaInglesa;
 import eightoff_gui.Estado;
 
+//Clase que permite guardar un estado de juego en conjunto de las cartas que se movieron para generar dicho estado
 public class Movimiento {
 
     Estado estado;
