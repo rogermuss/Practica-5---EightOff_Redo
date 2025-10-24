@@ -21,6 +21,53 @@ public class ListaCircularDoble<T> {
         } while (n != l.inicio);
     }
 
+    public T eliminar(int indice){
+        if(isEmpty()) {return null;}
+        if(size() == 1 && indice == 0){
+            T dato = inicio.getData();
+            inicio = fin = null;
+            return dato;
+        }
+        if(indice < 0 || indice >= size()){
+            return null;
+        }
+        NodoDoble<T> r = inicio;
+        int cont = 0;
+        while(cont < indice){
+            r = r.getSiguiente();
+            cont++;
+        }
+        T dato = r.getData();
+        if(cont == 0){
+            inicio = r.getSiguiente();
+            inicio.setAnterior(fin);
+            fin.setSiguiente(inicio);
+        }
+        else if(cont == size() - 1){
+            fin = r.getAnterior();
+            fin.setSiguiente(inicio);
+            inicio.setAnterior(fin);
+        }else {
+            r.getAnterior().setSiguiente(r.getSiguiente());
+            r.getSiguiente().setAnterior(r.getAnterior());
+        }
+        return dato;
+    }
+
+    public int getIndex(T dato){
+        if(isEmpty()) {return -1;}
+        NodoDoble<T> r = inicio;
+        int cont = 0;
+        while(cont < size()){
+            if(r.getData().equals(dato)){
+                return cont;
+            }
+            r = r.getSiguiente();
+            cont++;
+        }
+        return -1;
+    }
+
     public boolean isEmpty(){
         return inicio == null;
     }
@@ -43,8 +90,14 @@ public class ListaCircularDoble<T> {
         return n.getData();
     }
 
+    public NodoDoble<T> getNodoInicio() {
+        return inicio;
+    }
 
-
+    public void borrarElementos(){
+        inicio = null;
+        fin = null;
+    }
 
     public void insertaInicio(T data) {
         NodoDoble<T> n = new NodoDoble<>(data);

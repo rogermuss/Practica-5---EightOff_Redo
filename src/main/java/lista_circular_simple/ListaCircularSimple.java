@@ -53,6 +53,11 @@ public class ListaCircularSimple<T> {
         }
     }
 
+    public void borrarElementos(){
+        inicio = null;
+        fin = null;
+    }
+
     public void insertaInicio(T dato) {
         Nodo<T> n = new Nodo<>(dato, null);
         if (inicio == null) {

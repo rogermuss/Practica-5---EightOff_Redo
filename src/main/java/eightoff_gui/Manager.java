@@ -26,7 +26,7 @@ public class Manager {
         MenuController controller = fxmlLoader.getController();
         controller.setManager(this); // <--- esto es clave
         stage.setFullScreen(false);
-        stage.setTitle("Solitario - Bienvenida");
+        stage.setTitle("EightOff - Bienvenida");
         stage.setScene(scene);
         stage.show();
     }
@@ -38,7 +38,7 @@ public class Manager {
         Scene scene = new Scene(fxmlLoader.load());
 
         stage.setFullScreen(false);
-        stage.setTitle("Solitario - Juego");
+        stage.setTitle("EightOff - Juego");
         stage.setScene(scene);
         stage.show();
     }

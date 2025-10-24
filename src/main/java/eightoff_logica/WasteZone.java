@@ -35,7 +35,9 @@ public class WasteZone {
         return carta;
     }
 
-    public void removerCarta() {
+    public CartaInglesa removerCarta() {
+        CartaInglesa c = this.carta;
         carta = null;
+        return c;
     }
 }

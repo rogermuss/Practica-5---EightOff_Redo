@@ -34,6 +34,10 @@ public class FoundationDeck {
         return false;
     }
 
+    public CartaInglesa getTop(){
+        return foundation.get(foundation.size() - 1);
+    }
+
     public CartaInglesa removerUltimaCarta(){
         if(foundation.isEmpty()){
             return null;

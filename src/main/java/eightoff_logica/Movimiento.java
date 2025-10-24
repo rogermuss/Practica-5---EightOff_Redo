@@ -9,6 +9,12 @@ public class Movimiento {
     CartaInglesa carta1; //carta seleccionada a mover
     CartaInglesa carta2; //carta fija en la que se posiciona la carta seleccionada
 
+    public Movimiento() {
+        carta1 = null;
+        carta2 = null;
+        estado = null;
+    }
+
     public void setCarta1(CartaInglesa carta1) {
         this.carta1 = carta1;
     }
@@ -34,6 +40,12 @@ public class Movimiento {
     }
 
     public String toString(){
+        if(carta2 == null){
+            return "Movimiento: " + carta1 + " a WasteZone ";
+        }
+        else if(carta2.toString().equals(carta1.toString())){
+            return "Movimiento: " + carta1 + " a Foundation ";
+        }
         return "Movimiento: " + carta1 + " a " + carta2   ;
     }
 }

@@ -15,7 +15,7 @@ public class Launcher extends Application {
         Scene scene = new Scene(fxmlLoader.load());
 
         stage.setFullScreen(false);
-        stage.setTitle("Solitario - Bienvenida");
+        stage.setTitle("EightOff - Bienvenida");
         stage.setScene(scene);
         stage.show();
         stage.resizableProperty().setValue(Boolean.FALSE);

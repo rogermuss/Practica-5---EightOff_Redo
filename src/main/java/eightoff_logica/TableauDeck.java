@@ -60,6 +60,8 @@ public class TableauDeck {
         return -1;
     }
 
+
+
     public ListaCircularSimple<CartaInglesa> removerCartas(CartaInglesa carta){
         if(contains(carta)){
             ListaCircularSimple<CartaInglesa> cartas = new ListaCircularSimple<>();

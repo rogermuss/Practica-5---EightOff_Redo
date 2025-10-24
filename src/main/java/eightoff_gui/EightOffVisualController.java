@@ -2,21 +2,26 @@ package eightoff_gui;
 
 import DeckOfCards.CartaInglesa;
 import eightoff_logica.*;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lista_circular_doble.ListaCircularDoble;
+import lista_circular_doble.NodoDoble;
 import lista_circular_simple.ListaCircularSimple;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class EightOffVisualController {
     // Reemplazar estas variables de instancia
@@ -29,6 +34,9 @@ public class EightOffVisualController {
     private ListaCircularSimple<Estado> listaEstados = new ListaCircularSimple<>();
     private ListaCircularDoble<Estado> listaEstadosDesechos =  new ListaCircularDoble<>();
     private ListaCircularDoble<Movimiento> listaMovimientos = new ListaCircularDoble<>();
+    private Movimiento movimientoActual = new Movimiento();
+    private boolean buttonClicked = false;
+
 
 
     //Historial
@@ -103,6 +111,8 @@ public class EightOffVisualController {
         redoText.setMouseTransparent(true);
         historialText.setMouseTransparent(true);
 
+        //Accion boton historial
+        historialClick();
 
         //Accion undo
         undoClick();
@@ -555,12 +565,166 @@ public class EightOffVisualController {
         listaEstados.insertaFin(estado);
     }
 
+    public void historialSave(){
+        Estado estado = new  Estado(tableroLogico.getTableauDecks(),
+                tableroLogico.getFoundationDecks(), tableroLogico.getWasteZones(), tableroLogico.guardarVisibilidadCartas());
+        movimientoActual.setEstado(estado);
+    }
+
     public void historialClick(){
         historialButton.setOnMouseClicked(e -> {
-            ListView<ListaCircularDoble<Movimiento>> historial = new ListView<>();
+
+            // Crear la ListView
+            ListView<Movimiento> historialView = new ListView<>();
+
+            // Crear una lista observable que mostrará tus movimientos
+            ObservableList<Movimiento> movimientos = FXCollections.observableArrayList();
+
+            eliminarMovimientosRepetidos();
+
+            if(!listaMovimientos.isEmpty()) {
+                // Llenarla desde tu lista circular doble
+                NodoDoble<Movimiento> actual = listaMovimientos.getNodoInicio();
+                if (actual != null) {
+                    do {
+                        movimientos.add(actual.getData());
+                        actual = actual.getSiguiente();
+                    } while (actual != listaMovimientos.getNodoInicio());
+                }
+            }
+
+            // Vincular la lista observable a la ListView
+            historialView.setItems(movimientos);
+
+            historialView.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+                if (newVal != null) {
+                    Movimiento movimiento = historialView.getSelectionModel().getSelectedItem();
+                    if(movimiento != null){
+                        cambiarEstado(movimiento.getEstado());
+                        for(StackPane carta:cartasGraficas){
+                            Label labelTop = (Label) carta.lookup("#LabelTop");
+                            if(movimiento.getCarta1() != null) {
+                                if (movimiento.getCarta1().toString().equals(labelTop.getText())) {
+                                    resaltarCarta(carta);
+                                }
+                            }
+                            if(movimiento.getCarta2() != null) {
+                                if (movimiento.getCarta2().toString().equals(labelTop.getText())) {
+                                    resaltarCarta(carta);
+                                }
+                            }
+                        }
+                    }
+                    // newVal es el movimiento seleccionado
+                    System.out.println("Seleccionaste: " + newVal);
+                    // Aquí puedes actualizar el tablero o preparar los datos para Undo/Redo
+                }
+            });
+
+            // --- Botones ---
+            Button btnUndo = new Button("Undo");
+            Button btnRedo = new Button("Redo");
+            Button btnAplicar = new Button("Aplicar");
+
+
+
+            // Mostrar en una nueva ventana
+            VBox layout = new VBox(10, historialView, btnUndo, btnRedo, btnAplicar);
+            Scene scene = new Scene(layout, 400, 300);
+
+            Stage ventana = new Stage();
+
+            buttonClicked = false;
+
+            btnUndo.setOnAction(ev -> {
+                int idx = historialView.getSelectionModel().getSelectedIndex();
+                if (idx > 0) {
+                    historialView.getSelectionModel().select(idx - 1);
+                }
+            });
+
+            btnRedo.setOnAction(ev -> {
+                int idx = historialView.getSelectionModel().getSelectedIndex();
+                if (idx < historialView.getItems().size() - 1) {
+                    historialView.getSelectionModel().select(idx + 1);
+                }
+            });
+
+            btnAplicar.setOnAction(ev -> {
+                Movimiento m = historialView.getSelectionModel().getSelectedItem();
+                if (m != null) {
+                    buttonClicked = true;
+                    eliminarPosteriores(m);
+
+                    listaEstados.borrarElementos();
+                    listaEstadosDesechos.borrarElementos();
+
+                    agregarEstados();
+
+                    ventana.close();
+                    // Lógica para aplicar el movimiento en el tablero
+                    System.out.println("Aplicando estado: " + m);
+                }
+            });
+
+            ventana.setOnCloseRequest(closeEvent -> {
+                if(!buttonClicked) {
+                    if (!listaMovimientos.isEmpty()) {
+                        cambiarEstado(listaMovimientos.get(listaMovimientos.size() - 1).getEstado());
+                    }
+                }
+            });
+
+            ventana.initModality(Modality.APPLICATION_MODAL);
+            ventana.setTitle("Historial de movimientos");
+            ventana.setScene(scene);
+            ventana.showAndWait();
 
         });
     }
+
+    public void cambiarEstado(Estado estado){
+        tableroLogico.setFoundationDecks(tableroLogico.clonarFoundationDecks(estado.getFoundationDecks()));
+        tableroLogico.setTableauDecks(tableroLogico.clonarTableauDecks(estado.getTableauDecks()));
+        tableroLogico.setWasteZones(tableroLogico.clonarWasteZones(estado.getWasteZones()));
+        tableroLogico.restaurarVisibilidadCartas(estado.getVisibilidadCartas());
+        limpiarGUI();
+        try {
+            actualizarCartas();
+        } catch (IOException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
+
+    public void eliminarMovimientosRepetidos() {
+        if(!listaMovimientos.isEmpty()) {
+            for (int i = 0; i < listaMovimientos.size(); i++) {
+                for (int j = listaMovimientos.size() - 1; j > i; j--) {
+
+                    System.out.println(listaMovimientos.get(j));
+                    if (listaMovimientos.get(i).toString().equals(listaMovimientos.get(j).toString())) {
+                        System.out.println(listaMovimientos.eliminar(j));
+                    }
+                }
+            }
+        }
+    }
+
+    public void agregarEstados(){
+        for (int i = 0; i < listaMovimientos.size()-1; i++) {
+            listaEstados.insertaFin(listaMovimientos.get(i).getEstado());
+        }
+    }
+
+    public void eliminarPosteriores(Movimiento movimiento){
+        int indiceMovimiento = listaMovimientos.getIndex(movimiento);
+        for(int i = indiceMovimiento+1; i < listaMovimientos.size(); i++) {
+            listaMovimientos.eliminar(i);
+            i--;
+        }
+    }
+
 
 
     public void redoClick(){
@@ -877,7 +1041,11 @@ public class EightOffVisualController {
                             // Solo se puede mover una carta a la fundacion
                             if(cartasLogicas.size() == 1 &&
                                     fLogico.ingresarCarta(cartasLogicas.get(0))){
+                                movimientoActual.setCarta2(fLogico.getTop());
                                 removerLogicaOrigen();
+                                historialSave();
+                                listaMovimientos.insertaFin(movimientoActual);
+                                movimientoActual = new Movimiento();
                             }
                         }
                         // Si se solto sobre un tableau
@@ -888,13 +1056,18 @@ public class EightOffVisualController {
 
                             // Intenta insertar la secuencia de cartas
                             if(tLogico.insertarCartas(cartasLogicas)) {
+                                movimientoActual.setCarta2(tLogico.getTableau().get(tLogico.getTableau().size()-cartasLogicas.size()-1));
                                 removerLogicaOrigen();
+                                historialSave();
+                                listaMovimientos.insertaFin(movimientoActual);
+                                movimientoActual = new Movimiento();
                             }
                         }
                     }
                     // Si se solto sobre una zona de descarte
                     else if(contenedorStackPane != null) {
                         undoSave();
+                        movimientoActual.setEstado(listaEstados.get(listaEstados.size()-1));
                         //Eliminar contenido redo
                         redoDelete();
 
@@ -906,6 +1079,10 @@ public class EightOffVisualController {
                         if(cartasLogicas.size() == 1 && wLogico.getCarta() == null){
                             wLogico.setCarta(cartasLogicas.get(0));
                             removerLogicaOrigen();
+                            historialSave();
+                            listaMovimientos.insertaFin(movimientoActual);
+                            movimientoActual = new Movimiento();
+
                         }
                     }
 
@@ -1027,7 +1204,7 @@ public class EightOffVisualController {
                 StackPane contenedor = (StackPane) contenedorOrigen;
                 int index = wasteZone.indexOf(contenedor);
                 WasteZone[] wasteZones = tableroLogico.getWasteZones();
-                wasteZones[index].removerCarta();
+                movimientoActual.setCarta1(wasteZones[index].removerCarta());
             }
             // Si proviene de una fundacion o tableau
             else if (contenedorOrigen instanceof VBox) {
@@ -1047,7 +1224,8 @@ public class EightOffVisualController {
 
                     for(int i = 0; i < tLogico.getTableau().size(); i++) {
                         if(tLogico.getTableau().get(i).toString().equals(labelTop.getText())) {
-                            tLogico.removerCartas(tLogico.getTableau().get(i));
+                            ListaCircularSimple<CartaInglesa> cartas = tLogico.removerCartas(tLogico.getTableau().get(i));
+                            movimientoActual.setCarta1(cartas.get(cartas.size()-1));
                             break;
                         }
                     }
